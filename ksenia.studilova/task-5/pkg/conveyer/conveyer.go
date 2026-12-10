@@ -1,6 +1,13 @@
 package conveyer
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+const undefined = "undefined"
+
+var errChanNotFound = errors.New("chan not found")
 
 type Conveyer struct {
 	size     int
@@ -57,6 +64,34 @@ func (c *Conveyer) RegisterMultiplexer(
 	}
 
 	c.handlers = append(c.handlers, handler)
+}
+
+func (c *Conveyer) Send(input string, data string) error {
+	channel, exists := c.channels[input]
+
+	if !exists {
+		return errChanNotFound
+	}
+
+	channel <- data
+
+	return nil
+}
+
+func (c *Conveyer) Recv(output string) (string, error) {
+	channel, exists := c.channels[output]
+
+	if !exists {
+		return "", errChanNotFound
+	}
+
+	data, ok := <-channel
+
+	if !ok {
+		return undefined, nil
+	}
+
+	return data, nil
 }
 
 func (c *Conveyer) getChannel(name string) chan string {
