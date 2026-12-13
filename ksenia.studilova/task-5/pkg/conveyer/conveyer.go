@@ -76,45 +76,30 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	workCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	results := make(chan error, len(c.handlers))
+	var wg sync.WaitGroup
+	var once sync.Once
+	var firstErr error
 
 	for _, handler := range c.handlers {
+		wg.Add(1)
+
 		go func(fn func(context.Context) error) {
+			defer wg.Done()
+
 			err := fn(workCtx)
-			results <- err
+			if err != nil {
+				once.Do(func() {
+					firstErr = err
+					cancel()
+				})
+			}
 		}(handler)
 	}
 
-	var firstErr error
-	remaining := len(c.handlers)
-	stopping := false
-
-	for !stopping {
-		select {
-		case <-workCtx.Done():
-			stopping = true
-
-		case err := <-results:
-			remaining--
-
-			if err != nil {
-				firstErr = err
-				stopping = true
-			}
-		}
-	}
-
-	cancel()
+	<-workCtx.Done()
 	close(c.done)
 
-	for remaining > 0 {
-		err := <-results
-		remaining--
-
-		if err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
+	wg.Wait()
 
 	c.mu.Lock()
 
@@ -179,11 +164,10 @@ func (c *Conveyer) getChannel(name string) chan string {
 }
 
 func (c *Conveyer) getChannels(names []string) []chan string {
-	var channels []chan string
+	channels := make([]chan string, len(names))
 
-	for _, name := range names {
-		channel := c.getChannel(name)
-		channels = append(channels, channel)
+	for i, name := range names {
+		channels[i] = c.getChannel(name)
 	}
 
 	return channels

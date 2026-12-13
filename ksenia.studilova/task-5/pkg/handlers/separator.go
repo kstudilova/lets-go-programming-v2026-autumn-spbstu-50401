@@ -35,11 +35,7 @@ func SeparatorFunc(
 			case outputs[index] <- data:
 			}
 
-			index++
-
-			if index == len(outputs) {
-				index = 0
-			}
+			index = (index + 1) % len(outputs)
 		}
 	}
 }
