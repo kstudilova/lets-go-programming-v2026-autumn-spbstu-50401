@@ -11,19 +11,19 @@ func MultiplexerFunc(
 	inputs []chan string,
 	output chan string,
 ) error {
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
 	for _, input := range inputs {
-		wg.Add(1)
+		waitGroup.Add(1)
 
 		go func(input chan string) {
-			defer wg.Done()
+			defer waitGroup.Done()
 
 			processInput(ctx, input, output)
 		}(input)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	return nil
 }

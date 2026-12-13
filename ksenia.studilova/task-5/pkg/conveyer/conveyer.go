@@ -24,26 +24,28 @@ func New(size int) *Conveyer {
 	return &Conveyer{
 		size:     size,
 		channels: make(map[string]chan string),
+		handlers: nil,
 		done:     make(chan struct{}),
+		mu:       sync.RWMutex{},
 	}
 }
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
+	decorator func(ctx context.Context, input chan string, output chan string) error,
 	input, output string,
 ) {
 	inputChan := c.getChannel(input)
 	outputChan := c.getChannel(output)
 
 	handler := func(ctx context.Context) error {
-		return fn(ctx, inputChan, outputChan)
+		return decorator(ctx, inputChan, outputChan)
 	}
 
 	c.handlers = append(c.handlers, handler)
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	separator func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
@@ -51,14 +53,14 @@ func (c *Conveyer) RegisterSeparator(
 	outputChans := c.getChannels(outputs)
 
 	handler := func(ctx context.Context) error {
-		return fn(ctx, inputChan, outputChans)
+		return separator(ctx, inputChan, outputChans)
 	}
 
 	c.handlers = append(c.handlers, handler)
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	multiplexer func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
@@ -66,7 +68,7 @@ func (c *Conveyer) RegisterMultiplexer(
 	outputChan := c.getChannel(output)
 
 	handler := func(ctx context.Context) error {
-		return fn(ctx, inputChans, outputChan)
+		return multiplexer(ctx, inputChans, outputChan)
 	}
 
 	c.handlers = append(c.handlers, handler)
@@ -76,17 +78,19 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	workCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	var wg sync.WaitGroup
-	var once sync.Once
-	var firstErr error
+	var (
+		waitGroup sync.WaitGroup
+		once      sync.Once
+		firstErr  error
+	)
 
 	for _, handler := range c.handlers {
-		wg.Add(1)
+		waitGroup.Add(1)
 
-		go func(fn func(context.Context) error) {
-			defer wg.Done()
+		go func(handle func(context.Context) error) {
+			defer waitGroup.Done()
 
-			err := fn(workCtx)
+			err := handle(workCtx)
 			if err != nil {
 				once.Do(func() {
 					firstErr = err
@@ -99,7 +103,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	<-workCtx.Done()
 	close(c.done)
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	c.mu.Lock()
 
