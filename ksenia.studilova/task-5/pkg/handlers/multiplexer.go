@@ -22,7 +22,7 @@ func MultiplexerFunc(
 			for {
 				select {
 				case <-ctx.Done():
-					return nilWorker()
+					return
 
 				case data, ok := <-input:
 					if !ok {
