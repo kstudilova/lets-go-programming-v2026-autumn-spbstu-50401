@@ -94,6 +94,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 			if err != nil {
 				once.Do(func() {
 					firstErr = err
+
 					cancel()
 				})
 			}
