@@ -2,6 +2,7 @@ package wifi_test
 
 import (
 	"errors"
+	"net"
 	"testing"
 
 	"github.com/mdlayher/wifi"
@@ -51,4 +52,50 @@ func TestGetNamesEmpty(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Empty(t, names)
+}
+
+func TestGetAddresses(t *testing.T) {
+	first := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
+	second := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x66}
+
+	interfaces := []*wifi.Interface{
+		{HardwareAddr: first},
+		{HardwareAddr: second},
+	}
+
+	handle := NewWiFiHandle(t)
+	handle.On("Interfaces").Return(interfaces, nil).Once()
+
+	wifiService := service.New(handle)
+
+	addresses, err := wifiService.GetAddresses()
+
+	require.NoError(t, err)
+	require.Equal(t, []net.HardwareAddr{first, second}, addresses)
+}
+
+func TestGetAddressesError(t *testing.T) {
+	expectedErr := errors.New("wifi unavailable")
+
+	handle := NewWiFiHandle(t)
+	handle.On("Interfaces").Return(nil, expectedErr).Once()
+
+	wifiService := service.New(handle)
+
+	addresses, err := wifiService.GetAddresses()
+
+	require.ErrorIs(t, err, expectedErr)
+	require.Nil(t, addresses)
+}
+
+func TestGetAddressesEmpty(t *testing.T) {
+	handle := NewWiFiHandle(t)
+	handle.On("Interfaces").Return([]*wifi.Interface{}, nil).Once()
+
+	wifiService := service.New(handle)
+
+	addresses, err := wifiService.GetAddresses()
+
+	require.NoError(t, err)
+	require.Empty(t, addresses)
 }
