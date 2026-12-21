@@ -10,7 +10,14 @@ import (
 	"github.com/kstudilova/task-6/internal/db"
 )
 
+var (
+	errDatabaseUnavailable = errors.New("database unavailable")
+	errConnectionLost      = errors.New("connection lost")
+)
+
 func TestGetNames(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -34,6 +41,8 @@ func TestGetNames(t *testing.T) {
 }
 
 func TestGetNamesEmpty(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -54,12 +63,14 @@ func TestGetNamesEmpty(t *testing.T) {
 }
 
 func TestGetNamesQueryError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
 	defer database.Close()
 
-	expectedErr := errors.New("database unavailable")
+	expectedErr := errDatabaseUnavailable
 
 	mock.ExpectQuery("SELECT name FROM users").
 		WillReturnError(expectedErr)
@@ -74,6 +85,8 @@ func TestGetNamesQueryError(t *testing.T) {
 }
 
 func TestGetNamesScanError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -95,12 +108,14 @@ func TestGetNamesScanError(t *testing.T) {
 }
 
 func TestGetNamesRowsError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
 	defer database.Close()
 
-	expectedErr := errors.New("connection lost")
+	expectedErr := errConnectionLost
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Anna").
@@ -120,6 +135,8 @@ func TestGetNamesRowsError(t *testing.T) {
 }
 
 func TestGetUniqueNames(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -142,6 +159,8 @@ func TestGetUniqueNames(t *testing.T) {
 }
 
 func TestGetUniqueNamesEmpty(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -162,12 +181,14 @@ func TestGetUniqueNamesEmpty(t *testing.T) {
 }
 
 func TestGetUniqueNamesQueryError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
 	defer database.Close()
 
-	expectedErr := errors.New("database unavailable")
+	expectedErr := errDatabaseUnavailable
 
 	mock.ExpectQuery("SELECT DISTINCT name FROM users").
 		WillReturnError(expectedErr)
@@ -182,6 +203,8 @@ func TestGetUniqueNamesQueryError(t *testing.T) {
 }
 
 func TestGetUniqueNamesScanError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
@@ -203,12 +226,14 @@ func TestGetUniqueNamesScanError(t *testing.T) {
 }
 
 func TestGetUniqueNamesRowsError(t *testing.T) {
+	t.Parallel()
+
 	database, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
 	defer database.Close()
 
-	expectedErr := errors.New("connection lost")
+	expectedErr := errConnectionLost
 
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Anna").

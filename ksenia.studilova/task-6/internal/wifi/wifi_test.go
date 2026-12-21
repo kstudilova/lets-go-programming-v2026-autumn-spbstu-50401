@@ -11,7 +11,11 @@ import (
 	service "github.com/kstudilova/task-6/internal/wifi"
 )
 
+var errWifiUnavailable = errors.New("wifi unavailable")
+
 func TestGetNames(t *testing.T) {
+	t.Parallel()
+
 	interfaces := []*wifi.Interface{
 		{Name: "wlan0"},
 		{Name: "wlan1"},
@@ -29,7 +33,9 @@ func TestGetNames(t *testing.T) {
 }
 
 func TestGetNamesError(t *testing.T) {
-	expectedErr := errors.New("wifi unavailable")
+	t.Parallel()
+
+	expectedErr := errWifiUnavailable
 
 	handle := NewWiFiHandle(t)
 	handle.On("Interfaces").Return(nil, expectedErr).Once()
@@ -43,6 +49,8 @@ func TestGetNamesError(t *testing.T) {
 }
 
 func TestGetNamesEmpty(t *testing.T) {
+	t.Parallel()
+
 	handle := NewWiFiHandle(t)
 	handle.On("Interfaces").Return([]*wifi.Interface{}, nil).Once()
 
@@ -55,6 +63,8 @@ func TestGetNamesEmpty(t *testing.T) {
 }
 
 func TestGetAddresses(t *testing.T) {
+	t.Parallel()
+
 	first := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
 	second := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x66}
 
@@ -75,7 +85,9 @@ func TestGetAddresses(t *testing.T) {
 }
 
 func TestGetAddressesError(t *testing.T) {
-	expectedErr := errors.New("wifi unavailable")
+	t.Parallel()
+
+	expectedErr := errWifiUnavailable
 
 	handle := NewWiFiHandle(t)
 	handle.On("Interfaces").Return(nil, expectedErr).Once()
@@ -89,6 +101,8 @@ func TestGetAddressesError(t *testing.T) {
 }
 
 func TestGetAddressesEmpty(t *testing.T) {
+	t.Parallel()
+
 	handle := NewWiFiHandle(t)
 	handle.On("Interfaces").Return([]*wifi.Interface{}, nil).Once()
 
